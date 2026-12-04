@@ -154,3 +154,9 @@ class Base(Observer):
     def on_unit_event(self, event: UnitEvent) -> None:
         if event.type is EventType.DESTROYED and event.unit_id in self._units:
             self.remove_unit(event.unit_id)
+
+    def __str__(self) -> str:
+        return (
+            f"База: HP {self.health.value}/{self.health.max_value}, защита {self.defense_level}, "
+            f"войска {self.size()}/{self.max_units}, ресурсы {self.resources}"
+        )

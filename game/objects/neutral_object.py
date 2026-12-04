@@ -12,3 +12,6 @@ class NeutralObject(ABC):
     @abstractmethod
     def _apply(self, unit: Unit) -> int:
         ...
+
+    def __str__(self) -> str:
+        return type(self).__name__

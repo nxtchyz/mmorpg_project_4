@@ -2,6 +2,7 @@ from collections.abc import Iterable
 from copy import deepcopy
 from typing import TYPE_CHECKING
 
+from game.logging.session import record
 from game.base.building import Building
 from game.factories.unit_factory import UnitFactory
 from game.field.game_field_iterator import GameFieldIterator
@@ -156,7 +157,9 @@ class GameField:
         obj = self.terrain_map.get_neutral_object_at(*unit.position)
         if obj is None:
             raise ValueError("На клетке нет нейтрального объекта")
-        return obj.interact(unit)
+        effect = obj.interact(unit)
+        record("ENV", f"{unit.unit_id} активировал {obj}, эффект {effect}")
+        return effect
 
     def hit(self, attacker: Unit, target: Unit) -> int:
         for unit in (attacker, target):

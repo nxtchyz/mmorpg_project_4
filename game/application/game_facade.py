@@ -42,3 +42,9 @@ class GameFacade(Protocol):
 
     def help(self) -> str:
         ...
+
+    def set_logger(self, name: str, path: str | None = None) -> str:
+        ...
+
+    def set_format(self, name: str) -> str:
+        ...

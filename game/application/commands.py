@@ -108,3 +108,20 @@ class InteractCommand(Command):
 class HelpCommand(Command):
     def execute(self, receiver: GameFacade) -> str:
         return receiver.help()
+
+
+@dataclass(frozen=True)
+class SetLoggerCommand(Command):
+    name: str
+    path: str | None = None
+
+    def execute(self, receiver: GameFacade) -> str:
+        return receiver.set_logger(self.name, self.path)
+
+
+@dataclass(frozen=True)
+class SetFormatCommand(Command):
+    name: str
+
+    def execute(self, receiver: GameFacade) -> str:
+        return receiver.set_format(self.name)

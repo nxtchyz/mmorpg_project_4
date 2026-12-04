@@ -6,3 +6,5 @@ venv/
 .vscode/
 
 /MMO_PROJECT/
+
+/game_log.jsonl

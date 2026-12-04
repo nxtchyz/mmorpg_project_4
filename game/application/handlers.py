@@ -83,3 +83,20 @@ class QueryHandler(Handler):
             case ["stats", section] if section in ("units", "buildings", "resources", "research"):
                 return commands.StatsCommand(section)
         raise ValueError(f"Формат: {self.usage[words[0]]}")
+
+
+class LoggingHandler(Handler):
+    usage = {
+        "set_logger": "set_logger console|null|file <путь>",
+        "set_format": "set_format text|json|csv",
+    }
+
+    def parse(self, words: list[str]) -> Command:
+        match words:
+            case ["set_logger", name]:
+                return commands.SetLoggerCommand(name)
+            case ["set_logger", "file", *path] if path:
+                return commands.SetLoggerCommand("file", " ".join(path))
+            case ["set_format", name]:
+                return commands.SetFormatCommand(name)
+        raise ValueError(f"Формат: {self.usage[words[0]]}")

@@ -1,3 +1,4 @@
+from game.logging.session import record
 from game.base.base import Base
 from game.base.building import Building
 from game.factories.archer_factory import ArcherFactory
@@ -29,7 +30,9 @@ class GameMediator:
         raise ValueError("Юнит с таким ID отсутствует на поле")
 
     def create_unit(self, kind: UnitKind, x: int, y: int) -> Unit:
-        return self.base.recruit(self._factory(kind), kind, x, y)
+        unit = self.base.recruit(self._factory(kind), kind, x, y)
+        record("BASE", f"{self.base} создала {unit}, ID {unit.unit_id}")
+        return unit
 
     def move_unit(self, unit_id: str, x: int, y: int) -> None:
         unit = self._unit(unit_id)
@@ -55,13 +58,19 @@ class GameMediator:
         return self._interact(unit_id, EnergySource, "На клетке нет источника")
 
     def build_building(self, kind: str, x: int, y: int) -> Building:
-        return self.base.build(kind, x, y)
+        building = self.base.build(kind, x, y)
+        record("BASE", f"{self.base} построила {kind} на ({x}, {y})")
+        return building
 
     def research(self, technology: str) -> None:
         self.base.research(technology)
+        record("BASE", f"{self.base} завершила исследование {technology}")
 
     def distribute_resources(self, amount: int, building_id: str) -> None:
         self.base.reserve(building_id, amount)
+        record("BASE", f"Казарме {building_id} выделено {amount}")
 
     def produce_unit(self, kind: UnitKind, building_id: str, x: int, y: int) -> Unit:
-        return self.base.recruit(self._factory(kind), kind, x, y, building_id=building_id)
+        unit = self.base.recruit(self._factory(kind), kind, x, y, building_id=building_id)
+        record("BASE", f"{self.base} произвела {unit}, ID {unit.unit_id}")
+        return unit

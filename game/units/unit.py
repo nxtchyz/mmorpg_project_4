@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 from uuid import uuid4
 from weakref import ReferenceType, ref
 
+from game.logging.session import record
 from game.attributes.armor import Armor
 from game.attributes.attack import Attack
 from game.attributes.health import Health
@@ -96,6 +97,7 @@ class Unit(Observable, ABC):
         self._x = x
         self._y = y
         self.finish_action()
+        record("UNIT", f"{self.unit_id} переместился на {self.position}")
 
     def set_owner(self, base: "Base | None") -> None:
         self._owner = ref(base) if base is not None else None
@@ -113,6 +115,7 @@ class Unit(Observable, ABC):
         if owner is None:
             raise ValueError("Для сбора ресурсов нужна база")
         owner.receive_resources(self, amount)
+        record("UNIT", f"{self.unit_id} собрал ресурсов: {amount}")
 
     def empower(self, *, armor: int = 0, attack: int = 0, speed: int = 0) -> None:
         if any(type(value) is not int or value < 0 for value in (armor, attack, speed)):
@@ -137,8 +140,10 @@ class Unit(Observable, ABC):
 
     def _on_damage(self, lost: int) -> None:
         destroyed = self._health.is_zero()
+        record("COMBAT", f"{self.unit_id} потерял {lost} HP, осталось {self.health.value}")
         self.notify(UnitEvent(EventType.DAMAGED, self.unit_id, lost))
         if destroyed:
+            record("COMBAT", f"{self.unit_id} погиб", "ALERT")
             self.notify(UnitEvent(EventType.DESTROYED, self.unit_id, lost))
 
     def hit(self, target: "Unit", *, defense_bonus: int = 0) -> int:
@@ -152,6 +157,7 @@ class Unit(Observable, ABC):
             raise ValueError(f"{target.get_type()} вне дальности атаки")
         damage = self.attack.calculate_damage(Armor(target.armor.value + defense_bonus))
         lost = target.take_damage(damage)
+        record("UNIT", f"{self.unit_id} атаковал {target.unit_id}, урон {lost}")
         self.finish_action()
         return lost
 

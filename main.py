@@ -77,12 +77,46 @@ def demo(game: ConsoleFacade) -> None:
     run("stats")
 
 
+def logging_demo(game: ConsoleFacade) -> None:
+    def run(line: str) -> str:
+        print(f"> {line}")
+        result = game.process_input(line)
+        print(result)
+        return result
+
+    print("1. Текстовый журнал в консоли")
+    run("set_logger console")
+    sword = run("create swordsman at 1,0").split()[-1]
+    archer = run("create light_archer at 2,0").split()[-1]
+    run(f"move {sword} to 1,1")
+    run(f"attack {sword} target {archer}")
+
+    print("\n2. Строительство с записью JSON в game_log.jsonl")
+    run("set_format json")
+    run("set_logger file game_log.jsonl")
+    run("build barracks at 3,3")
+
+    print("\n3. Отключение журнала и повторное включение")
+    run("set_logger null")
+    run("research attack_upgrade")
+    run("set_logger console")
+    run("stats research")
+
+    print("\n4. Смена формата во время игры")
+    run("set_format csv")
+    run(f"move {sword} to 1,0")
+    run(f"collect {sword}")
+    run("set_format text")
+    run(f"heal {archer}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--demo", action="store_true", help="сценарии третьей лабораторной")
     modes.add_argument("--lab1", action="store_true", help="демо первой лабораторной")
     modes.add_argument("--lab2", action="store_true", help="демо второй лабораторной")
+    modes.add_argument("--lab4", action="store_true", help="демо журнала событий")
     args = parser.parse_args()
     if args.lab1:
         from demo_lab1 import main as previous_demo
@@ -90,6 +124,8 @@ def main() -> None:
     elif args.lab2:
         from demo_lab2 import main as previous_demo
         previous_demo()
+    elif args.lab4:
+        logging_demo(new_game())
     elif args.demo:
         demo(new_game())
     else:

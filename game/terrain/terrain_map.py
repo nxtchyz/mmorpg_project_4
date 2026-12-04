@@ -1,3 +1,4 @@
+from game.logging.session import record
 from game.base.building import Building
 from game.objects.neutral_object import NeutralObject
 from game.terrain.plain import Plain
@@ -64,6 +65,7 @@ class TerrainMap:
         if self.building_at(x, y) and not isinstance(terrain, Plain):
             raise ValueError("Для постройки нужна равнина")
         self._cells[y][x] = terrain
+        record("ENV", f"Клетка ({x}, {y}): {type(terrain).__name__}")
 
     def _check_inside(self, x: int, y: int) -> None:
         if not 0 <= x < self._width or not 0 <= y < self._height:

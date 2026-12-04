@@ -1,20 +1,34 @@
 from game.application.game_facade import GameFacade
 from game.application.game_mediator import GameMediator
-from game.application.handlers import BaseHandler, QueryHandler, UnitHandler
+from game.application.handlers import BaseHandler, LoggingHandler, QueryHandler, UnitHandler
+from game.logging.logging_proxy import LoggingProxy
+from game.logging.session import record, recording
 from game.units.unit_kind import UnitKind
 
 
 class ConsoleFacade(GameFacade):
-    def __init__(self, mediator: GameMediator) -> None:
+    def __init__(self, mediator: GameMediator, logger: LoggingProxy | None = None) -> None:
         self._game = mediator
-        self._handler = UnitHandler(BaseHandler(QueryHandler()))
+        self._logger = logger if logger is not None else LoggingProxy()
+        self._handler = LoggingHandler(UnitHandler(BaseHandler(QueryHandler())))
 
     def process_input(self, line: str) -> str:
-        try:
-            command = self._handler.handle(line)
-            return command.execute(self)
-        except (ValueError, KeyError, IndexError, OverflowError) as error:
-            return f"Ошибка: {error}"
+        with recording(self._logger) as journal:
+            record("USER", line)
+            try:
+                result = self._handler.handle(line).execute(self)
+            except (ValueError, KeyError, IndexError, OverflowError) as error:
+                result = f"Ошибка: {error}"
+                record("USER", result, "WARNING")
+        return f"{result}\n{journal.error}" if journal.error else result
+
+    def set_logger(self, name: str, path: str | None = None) -> str:
+        self._logger.set_logger_from_string(name, path)
+        return f"Журнал: {name}"
+
+    def set_format(self, name: str) -> str:
+        self._logger.set_formatter_from_string(name)
+        return f"Формат: {name}"
 
     def create_unit(self, kind: UnitKind, x: int, y: int) -> str:
         unit = self._game.create_unit(kind, x, y)
@@ -73,6 +87,6 @@ class ConsoleFacade(GameFacade):
         return "\n".join(lines)
 
     def help(self) -> str:
-        forms = [*UnitHandler.usage.values(), *BaseHandler.usage.values(), *QueryHandler.usage.values()]
+        forms = [*LoggingHandler.usage.values(), *UnitHandler.usage.values(), *BaseHandler.usage.values(), *QueryHandler.usage.values()]
         kinds = ", ".join(kind.value for kind in UnitKind)
         return "\n".join([*forms, f"Виды юнитов: {kinds}"])
